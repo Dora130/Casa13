@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#171525">
+<meta name="description" content="Casa 13 — uma aventura RPG de exploração e mistério.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<title>Casa 13 — Aventura RPG</title>
+<style>
+:root{color-scheme:dark;--bg:#11101b;--panel:#211f31;--line:#39364e;--text:#f4f0ff;--muted:#b8b2ca;--accent:#a78bfa}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#302343,#11101b 65%);color:var(--text);font:16px system-ui,sans-serif;min-height:100vh}
+main{max-width:760px;margin:auto;padding:16px 14px 32px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{font-weight:900;font-size:23px;letter-spacing:1px}.sub,.muted{color:var(--muted);font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}.panel{background:#211f31eF;border:1px solid var(--line);border-radius:16px;padding:13px;box-shadow:0 8px 24px #0003}.stat{text-align:center}.stat b{display:block;font-size:19px;margin-top:3px}
+h2{font-size:17px;margin:0 0 11px}.mapwrap{padding:10px}.map{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px;max-width:510px;margin:auto}.tile{aspect-ratio:1;border-radius:5px;display:grid;place-items:center;font-size:clamp(17px,5vw,29px);user-select:none}.floor{background:#796448}.wall{background:#38404b}.grass{background:#456d4a}.door{background:#86552f}.tile small{font-size:9px}
+.legend{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:10px;color:var(--muted);font-size:11px}
+.controlrow{display:flex;align-items:center;justify-content:space-around;gap:12px}.pad{display:grid;grid-template-columns:repeat(3,52px);gap:5px}.pad button,.btn{border:1px solid var(--line);border-radius:12px;background:#302b43;color:white;min-height:48px;font-size:20px;touch-action:manipulation}.pad button:active,.btn:active{background:#554477}.pad .empty{visibility:hidden}.hint{max-width:190px;color:var(--muted);font-size:13px}
+.inventory{display:flex;gap:7px;flex-wrap:wrap}.item{border:1px solid var(--line);background:#302b43;border-radius:10px;padding:7px 10px;font-size:13px}
+.quest{line-height:1.9;font-size:14px}.log{font-size:14px;min-height:42px;line-height:1.5}.actions{display:flex;flex-wrap:wrap;gap:8px}.btn{font-size:13px;padding:9px 13px;min-height:40px}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:12px}
+@media(min-width:560px){.tile{font-size:28px}.map{gap:5px}}
+</style>
+</head>
+<body><main>
+<header class="top"><div><div class="brand">🏚️ CASA 13</div><div class="sub">Aventura RPG · Explora os mistérios</div></div><div style="text-align:right"><b id="coins">🪙 0</b><div class="sub">moedas</div></div></header>
+<section class="stats">
+<div class="panel stat">❤️<b id="health">100/100</b><span class="muted">Energia</span></div>
+<div class="panel stat">🎒<b id="count">0</b><span class="muted">Objetos</span></div>
+<div class="panel stat">⭐<b id="level">1</b><span class="muted">Nível</span></div>
+</section>
+<section class="panel mapwrap"><h2>🗺️ O teu mundo <span class="muted" id="where" style="float:right">Sala principal</span></h2><div class="map" id="map" aria-label="Mapa do jogo"></div><div class="legend"><span>🧍 Tu</span><span>🪙 Moeda</span><span>🗝️ Chave</span><span>📦 Baú</span><span>🚪 Saída</span><span>🧱 Parede</span></div></section>
+<section class="panel"><h2>🎮 Controlos</h2><div class="controlrow"><div class="pad">
+<button class="empty" tabindex="-1">·</button><button data-move="0,-1" aria-label="Cima">⬆️</button><button class="empty" tabindex="-1">·</button>
+<button data-move="-1,0" aria-label="Esquerda">⬅️</button><button data-move="0,1" aria-label="Baixo">⬇️</button><button data-move="1,0" aria-label="Direita">➡️</button>
+</div><div class="hint">Toca nas setas para andar. No computador, usa as setas ou WASD.</div></div></section>
+<section class="panel"><h2>🎒 Inventário</h2><div class="inventory" id="inventory"><span class="muted">Ainda não tens objetos. Explora!</span></div></section>
+<section class="panel"><h2>📜 Missões</h2><div class="quest" id="quests"></div></section>
+<section class="panel"><h2>💬 Diário da aventura</h2><div class="log" id="log" aria-live="polite">Acordaste numa casa misteriosa. Explora e procura objetos escondidos!</div></section>
+<div class="actions"><button class="btn" id="interact">✋ Interagir</button><button class="btn" id="reset">↻ Novo jogo</button><button class="btn" id="install" hidden>⬇️ Instalar Casa 13</button></div>
+<footer>O teu progresso fica guardado neste dispositivo.</footer>
+</main>
+<script>
+(()=>{
+const $=id=>document.getElementById(id), W=9,H=9;
+const wallCoords=[[2,1],[3,1],[5,1],[6,1],[2,2],[6,2],[2,3],[4,3],[6,3],[1,5],[3,5],[5,5],[7,5],[3,6],[5,6],[6,6]];
+const walls=new Set();for(let x=0;x<W;x++){walls.add(`${x},0`);walls.add(`${x},8`)}for(let y=0;y<H;y++){walls.add(`0,${y}`);walls.add(`8,${y}`)}wallCoords.forEach(([x,y])=>walls.add(`${x},${y}`));
+const initialObjects=()=>[{x:3,y:2,type:'coin',emoji:'🪙',name:'Moeda'},{x:5,y:2,type:'key',emoji:'🗝️',name:'Chave dourada'},{x:7,y:3,type:'coin',emoji:'🪙',name:'Moeda'},{x:1,y:6,type:'chest',emoji:'📦',name:'Baú secreto'},{x:7,y:7,type:'coin',emoji:'🪙',name:'Moeda'}];
+let s;
+function fresh(){return {player:{x:1,y:1},coins:0,inventory:[],key:false,chest:false,exit:false,level:1,health:100,objects:initialObjects()}}
+function save(){try{localStorage.setItem('casa13-save',JSON.stringify(s))}catch(e){}}
+function load(){try{let v=JSON.parse(localStorage.getItem('casa13-save'));if(v&&v.player&&Array.isArray(v.objects)&&Array.isArray(v.inventory))return v}catch(e){}return fresh()}
+s=load();
+function say(t){$('log').textContent=t}
+function render(){
+ let out='';for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const obj=s.objects.find(o=>o.x===x&&o.y===y),isWall=walls.has(`${x},${y}`),isExit=x===7&&y===1;
+  let cls=isWall?'wall':isExit?'door':(x===4&&y===7?'grass':'floor');
+  let icon=isWall?'🧱':isExit?(s.exit?'🚪':'🔒'):obj?obj.emoji:'';
+  if(s.player.x===x&&s.player.y===y)icon='🧍';
+  out+=`<div class="tile ${cls}">${icon}</div>`;
+ }
+ $('map').innerHTML=out;$('coins').textContent='🪙 '+s.coins;$('health').textContent=s.health+'/100';$('count').textContent=s.inventory.length;$('level').textContent=s.level;
+ $('where').textContent=s.player.y<4?'Sala principal':s.player.y<7?'Corredor':'Sala escondida';
+ $('inventory').innerHTML=s.inventory.length?s.inventory.map(i=>`<span class="item">${i}</span>`).join(''):'<span class="muted">Ainda não tens objetos. Explora!</span>';
+ $('quests').innerHTML=`${s.key?'☑':'□'} Encontra a chave dourada<br>${s.coins>=3?'☑':'□'} Recolhe 3 moedas (${Math.min(s.coins,3)}/3)<br>${s.chest?'☑':'□'} Descobre o baú secreto<br>${s.exit?'☑':'□'} Abre a saída`;
+ save();
+}
+function move(dx,dy){
+ let nx=s.player.x+dx,ny=s.player.y+dy;
+ if(nx<0||nx>=W||ny<0||ny>=H||walls.has(`${nx},${ny}`)){say('Encontraste uma parede. Experimenta outra direção.');return}
+ if(nx===7&&ny===1&&!s.key){say('A porta está trancada. Precisas da chave dourada!');return}
+ if(nx===7&&ny===1&&s.key){s.player={x:nx,y:ny};s.exit=true;s.level=2;render();say('Conseguiste sair da casa! Parabéns! A aventura continua...');return}
+ s.player={x:nx,y:ny};const obj=s.objects.find(o=>o.x===nx&&o.y===ny);
+ if(obj){if(obj.type==='coin'){s.coins++;s.inventory.push('🪙 Moeda');say('Encontraste uma moeda!')}
+ if(obj.type==='key'){s.key=true;s.inventory.push('🗝️ Chave dourada');say('Apanhaste a chave dourada! Agora podes abrir a saída.')}
+ if(obj.type==='chest'){s.chest=true;s.coins+=5;s.inventory.push('💎 Tesouro');say('Baú aberto! Encontraste um tesouro e 5 moedas!')}
+ s.objects=s.objects.filter(o=>o!==obj)}
+ render();
+}
+document.querySelectorAll('[data-move]').forEach(b=>b.addEventListener('click',()=>{let [x,y]=b.dataset.move.split(',').map(Number);move(x,y)}));
+document.addEventListener('keydown',e=>{const m={ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]}[e.key];if(m){e.preventDefault();move(...m)}});
+$('interact').addEventListener('click',()=>{let o=s.objects.find(o=>Math.abs(o.x-s.player.x)+Math.abs(o.y-s.player.y)<=1);if(o){move(o.x-s.player.x,o.y-s.player.y);return}say('Não há nada para interagir aqui. Continua a explorar!')});
+$('reset').addEventListener('click',()=>{if(confirm('Começar um jogo novo? O progresso atual será reiniciado.')){s=fresh();render();say('Novo jogo! A aventura recomeçou.')}});
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;$('install').hidden=false});
+$('install').addEventListener('click',async()=>{if(!deferredPrompt){say('Abre o menu ⋮ do Chrome e escolhe Instalar aplicação ou Adicionar ao ecrã inicial.');return}deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;$('install').hidden=true});
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+render();
+})();
+</script>
+</body></html>
