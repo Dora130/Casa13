@@ -1,103 +1,128 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-PT">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Casa 13</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#09090d">
+<title>CASA 13 — O Último Corredor</title>
+<link rel="manifest" href="manifest.webmanifest">
 <style>
-body{background:#17172b;color:white;font-family:Arial;text-align:center;padding:15px}
-h1{color:#ffd36a;font-size:38px}
-#board{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;max-width:390px;margin:20px auto}
-.cell{aspect-ratio:1;background:#77728b;border-radius:8px;display:grid;place-items:center;font-size:25px}
-.wall{background:#393951}
-button{background:#ffd36a;color:#17172b;border:0;border-radius:10px;padding:14px;margin:5px;font-weight:bold;font-size:18px}
-#message{background:#292943;padding:15px;border-radius:12px;min-height:40px}
+:root{color-scheme:dark;--bg:#09090d;--panel:#17171f;--red:#a52a35;--muted:#aaa6b4;--gold:#e5c46b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#25202b 0,#09090d 55%);color:#eee;font:16px system-ui, sans-serif;min-height:100vh}
+main{width:min(920px,94vw);margin:auto;padding:24px 0 42px}
+header{text-align:center;padding:18px 8px}h1{font-size:clamp(2.4rem,9vw,5rem);letter-spacing:.14em;margin:0;color:#e8dfe8;text-shadow:0 0 22px #8c2635}
+.subtitle{color:#c3b9c5;letter-spacing:.12em;font-size:.85rem}
+.panel{background:#15151dcc;border:1px solid #49404c;border-radius:16px;padding:18px;margin:14px 0;box-shadow:0 12px 40px #0008}
+.row{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;align-items:center}
+.stats{color:var(--gold);font-size:.95rem}.story{color:#d0c8d2;line-height:1.55;min-height:52px}
+button{border:1px solid #75404a;background:#321c25;color:#fff;padding:11px 16px;border-radius:10px;font-weight:700;cursor:pointer}
+button:hover{background:#512632}button:disabled{opacity:.35;cursor:not-allowed}
+#maze{display:grid;gap:4px;justify-content:center;margin:18px auto;max-width:100%;touch-action:manipulation}
+.cell{width:min(8.7vw,48px);height:min(8.7vw,48px);max-width:48px;max-height:48px;display:grid;place-items:center;border-radius:5px;background:#282630;font-size:clamp(16px,4vw,25px)}
+.wall{background:#09090d;border:1px solid #28232c}.floor{background:#292630}.player{background:#4a2630;box-shadow:0 0 12px #a52a35}.exit{background:#45371d}.key{color:#f4d36c}.coin{color:#f6d46e}.chest{color:#d8b15c}
+.controls{display:grid;grid-template-columns:repeat(3,58px);gap:7px;justify-content:center;margin:12px auto}
+.controls button{padding:12px 0;font-size:1.2rem}.controls button:nth-child(1){grid-column:2}
+.controls button:nth-child(2){grid-column:1;grid-row:2}.controls button:nth-child(3){grid-column:2;grid-row:2}.controls button:nth-child(4){grid-column:3;grid-row:2}
+.small{font-size:.85rem;color:var(--muted)}.hidden{display:none!important}
+#message{color:#f0d7dc;font-weight:650;min-height:26px;text-align:center}
+input{background:#09090d;color:white;border:1px solid #66515d;border-radius:8px;padding:10px;width:100%;max-width:260px}
+footer{text-align:center;color:#77717e;font-size:.8rem;margin-top:24px}
 </style>
 </head>
 <body>
-<h1>CASA 13</h1>
-<p id="level">Nível 1 de 4</p>
-<p id="stats">Moedas: 0 | Chaves: 0</p>
-<div id="message">Encontra a chave e descobre a saída!</div>
-<div id="board"></div>
-<div>
-<button onclick="move(0,-1)">⬆️</button><br>
-<button onclick="move(-1,0)">⬅️</button>
-<button onclick="move(0,1)">⬇️</button>
-<button onclick="move(1,0)">➡️</button>
+<main>
+<header><h1>CASA 13</h1><div class="subtitle">O ÚLTIMO CORREDOR</div></header>
+<section class="panel" id="intro">
+<h2>Não devias ter entrado.</h2>
+<p class="story">A porta fechou-se atrás de ti. A casa tem oito alas e cada uma guarda uma pista. Encontra a chave, recolhe o que conseguires e chega à saída. A casa muda quando não estás a olhar.</p>
+<div class="row"><button id="start">ENTRAR NA CASA</button><span class="small">Jogo de mistério • Terror ligeiro</span></div>
+</section>
+<section class="panel hidden" id="game">
+<div class="row"><strong id="levelName">Ala 1</strong><span class="stats" id="stats">Moedas: 0 · Passos: 0</span></div>
+<p class="story" id="story"></p>
+<div id="maze" aria-label="Labirinto"></div>
+<div class="controls" aria-label="Controlos">
+<button data-dir="up" aria-label="Cima">▲</button>
+<button data-dir="left" aria-label="Esquerda">◀</button>
+<button data-dir="down" aria-label="Baixo">▼</button>
+<button data-dir="right" aria-label="Direita">▶</button>
 </div>
-<p><button onclick="save()">Guardar jogo</button>
-<button onclick="restart()">Recomeçar</button></p>
+<p class="small" style="text-align:center">Usa as setas do teclado ou os botões. Encontra a chave (🗝️) e depois a porta (🚪).</p>
+<div id="message" aria-live="polite"></div>
+<div class="row"><button id="restart">Recomeçar esta ala</button><button id="reset">Apagar progresso</button></div>
+</section>
+<section class="panel hidden" id="ending">
+<h2>O segredo da Casa 13</h2>
+<p class="story">A última fechadura cede. Atrás da porta não está a rua — está o átrio onde tudo começou. No livro de visitas, uma frase aparece escrita com tinta fresca: “A casa nunca esteve vazia.”</p>
+<p id="finalStats" class="stats"></p>
+<button id="playAgain">Jogar novamente</button>
+</section>
+<footer>CASA 13 · Explora com atenção. Nem todas as pistas são o que parecem.</footer>
+</main>
 <script>
 const maps=[
-["#######","#.....#","#.#...#","#.....#","#...#.#","#.....#","#######"],
-["#######","#.....#","#.###.#","#.....#","###...#","#.....#","#######"],
-["#######","#.#...#","#.#.#.#","#...#.#","#.#...#","#.....#","#######"],
-["#######","#.....#","###.#.#","#.....#","#.#.###","#.....#","#######"]
+["#########","#P..#..E#","#.#.#.#.#","#.#...#.#","#.###.#.#","#...K...#","#########"],
+["#########","#P....#E#","#.###.#.#","#...#.#.#","###.#.#.#","#..K....#","#########"],
+["##########","#P..#....#","#.#.#.##.#","#.#...#..#","#.###.#.###","#...K....E#","##########"],
+["##########","#P...#...#","###.#.#..E#","#...#.#.###","#.###...#.#","#K......#.#","##########"],
+["###########","#P..#.....#","#.#.#.###.#","#.#...#...#","#.#####.#E#","#K......#..#","###########"],
+["###########","#P....#...#","###.#.#.#E#","#...#...#.#","#.#####.#.#","#K........#","###########"],
+["############","#P...#.....#","#.##.#.###.#","#....#...#.#","####.###.#E#","#K.........#","############"],
+["############","#P....#....#","###.#.#.##.#","#...#...#..E#","#.#####.#.###","#K.........#","############"]
 ];
-const data=[
-{start:[1,1],key:[5,1],exit:[5,5],coins:[[3,1],[1,3],[4,5]],chest:[1,5]},
-{start:[1,1],key:[5,3],exit:[1,5],coins:[[2,1],[5,1],[4,5]],chest:[5,5]},
-{start:[1,1],key:[1,5],exit:[5,5],coins:[[3,1],[5,3],[3,5]],chest:[5,1]},
-{start:[1,1],key:[5,1],exit:[5,5],coins:[[3,2],[1,4],[4,5]],chest:[1,5]}
+const tales=[
+"A poeira ainda está suspensa no ar. Ouves três batidas no andar de cima.",
+"Há marcas de mãos na parede. Uma delas parece apontar para a chave.",
+"Um relógio parado começa a trabalhar quando entras. Não olhes para trás.",
+"Encontras uma página rasgada: “A saída só aparece a quem leva a chave.”",
+"O corredor cheira a madeira molhada. Uma porta bate algures na casa.",
+"Uma voz distante repete o número treze. A chave está escondida no silêncio.",
+"As paredes parecem mais estreitas. Falta pouco para chegares ao centro.",
+"Chegaste à última ala. A porta final conhece o teu nome — mas não o digas."
 ];
-let level=0,player=[1,1],coins=0,keys=0,hasKey=false,found=[],opened=false;
-function same(a,b){return a[0]===b[0]&&a[1]===b[1]}
-function draw(){
- document.getElementById("level").textContent="Nível "+(level+1)+" de 4";
- document.getElementById("stats").textContent="Moedas: "+coins+" | Chaves: "+keys;
- let board=document.getElementById("board");board.innerHTML="";
- for(let y=0;y<7;y++)for(let x=0;x<7;x++){
-  let c=document.createElement("div");
-  c.className="cell "+(maps[level][y][x]=="#"?"wall":"");
-  let p=[x,y],d=data[level];
-  if(same(p,player))c.textContent="🧭";
-  else if(same(p,d.exit))c.textContent="🚪";
-  else if(!hasKey&&same(p,d.key))c.textContent="🗝️";
-  else if(d.coins.some((v,i)=>same(v,p)&&!found.includes(i)))c.textContent="🪙";
-  else if(same(p,d.chest)&&!opened)c.textContent="📦";
-  board.appendChild(c);
+let level=0,coins=0,steps=0,grid=[],player={x:1,y:1},keyFound=false,levelCoins=0;
+const $=id=>document.getElementById(id);
+function loadLevel(){
+ const rows=maps[level];grid=rows.map(r=>r.split(""));keyFound=false;steps=0;levelCoins=0;
+ for(let y=0;y<grid.length;y++)for(let x=0;x<grid[y].length;x++){if(grid[y][x]==="P"){player={x,y};grid[y][x]="."}}
+ $("levelName").textContent=`Ala ${level+1} de 8`;
+ $("story").textContent=tales[level];
+ $("message").textContent="A casa está em silêncio.";
+ render();updateStats();save();
+}
+function render(){
+ const maze=$("maze");maze.innerHTML="";maze.style.gridTemplateColumns=`repeat(${grid[0].length}, minmax(0,1fr))`;
+ for(let y=0;y<grid.length;y++)for(let x=0;x<grid[y].length;x++){
+  const c=document.createElement("div");c.className="cell";const v=grid[y][x];
+  if(v==="#"){c.classList.add("wall");c.textContent="";}
+  else if(x===player.x&&y===player.y){c.classList.add("player");c.textContent="🧒";}
+  else if(v==="E"){c.classList.add("exit");c.textContent="🚪";}
+  else if(v==="K"){c.classList.add("key");c.textContent="🗝️";}
+  else if(v==="C"){c.classList.add("coin");c.textContent="✦";}
+  else if(v==="T"){c.classList.add("chest");c.textContent="📦";}
+  maze.appendChild(c);
  }
 }
-function say(t){document.getElementById("message").textContent=t}
-function move(dx,dy){
- let x=player[0]+dx,y=player[1]+dy;
- if(maps[level][y]?.[x]!=="." )return;
- player=[x,y];let d=data[level];
- if(!hasKey&&same(player,d.key)){hasKey=true;keys++;say("Encontraste a chave! Procura a porta.")}
- d.coins.forEach((v,i)=>{if(same(player,v)&&!found.includes(i)){found.push(i);coins++;say("Encontraste uma moeda!")}})
- if(same(player,d.chest)&&!opened){opened=true;coins+=2;say("Abriste o baú! Ganhastes 2 moedas.")}
- if(same(player,d.exit)){
-  if(hasKey){
-   if(level===3){say("Parabéns! Concluíste a Casa 13!")}
-   else{say("Nível concluído!");level++;player=[...data[level].start];hasKey=false;found=[];opened=false}
-  }else say("A porta está trancada. Falta a chave!")
- }
- draw();save(false);
+function updateStats(){$("stats").textContent=`Moedas: ${coins} · Passos: ${steps} · Chave: ${keyFound?"sim":"não"}`}
+function save(){try{localStorage.setItem("casa13-save",JSON.stringify({level,coins}))}catch(e){}}
+function move(dir){
+ const d={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[dir];if(!d||$("game").classList.contains("hidden"))return;
+ const nx=player.x+d[0],ny=player.y+d[1],v=grid[ny]?.[nx];if(!v||v==="#")return;
+ player={x:nx,y:ny};steps++;
+ if(v==="K"){keyFound=true;grid[ny][nx]="."; $("message").textContent="Apanhaste a chave. A porta pode agora abrir-se."}
+ else if(v==="C"){coins++;grid[ny][nx]=".";levelCoins++;$("message").textContent="Encontraste uma moeda antiga."}
+ else if(v==="T"){coins+=3;grid[ny][nx]="."; $("message").textContent="Baú encontrado: três moedas e uma nota — “continua”."}
+ else if(v==="E"){if(keyFound){coins+=levelCoins;nextLevel();return}else $("message").textContent="A porta está trancada. Ainda precisas da chave."}
+ else if(Math.random()<.08)$("message").textContent="Um sussurro atravessa o corredor…";
+ render();updateStats();
 }
-function save(show=true){
- localStorage.setItem("casa13",JSON.stringify({level,player,coins,keys,hasKey,found,opened}));
- if(show)say("Jogo guardado!");
-}
-function restart(){
- if(confirm("Queres recomeçar?")){
- level=0;player=[1,1];coins=0;keys=0;hasKey=false;found=[];opened=false;
- localStorage.removeItem("casa13");say("Vamos começar de novo!");draw();
- }
-}
-try{
- let s=JSON.parse(localStorage.getItem("casa13"));
- if(s){level=s.level||0;player=s.player||[1,1];coins=s.coins||0;keys=s.keys||0;hasKey=!!s.hasKey;found=s.found||[];opened=!!s.opened}
-}catch(e){}
-draw();
-document.addEventListener("keydown",e=>{
- let k=e.key.toLowerCase();
- if(k==="arrowup"||k==="w")move(0,-1);
- if(k==="arrowdown"||k==="s")move(0,1);
- if(k==="arrowleft"||k==="a")move(-1,0);
- if(k==="arrowright"||k==="d")move(1,0);
-});
+function nextLevel(){if(level===7){$("game").classList.add("hidden");$("ending").classList.remove("hidden");$("finalStats").textContent=`Moedas encontradas: ${coins} · Alas concluídas: 8`;localStorage.removeItem("casa13-save");return}
+ level++;$("message").textContent="";loadLevel();}
+function start(){ $("intro").classList.add("hidden");$("ending").classList.add("hidden");$("game").classList.remove("hidden");loadLevel();}
+document.querySelectorAll("[data-dir]").forEach(b=>b.addEventListener("click",()=>move(b.dataset.dir)));
+document.addEventListener("keydown",e=>{const k={ArrowUp:"up",w:"up",ArrowDown:"down",s:"down",ArrowLeft:"left",a:"left",ArrowRight:"right",d:"right"}[e.key];if(k){e.preventDefault();move(k)}});
+$("start").onclick=start;$("restart").onclick=loadLevel;$("reset").onclick=()=>{level=0;coins=0;localStorage.removeItem("casa13-save");loadLevel();$("message").textContent="Progresso apagado."};$("playAgain").onclick=()=>{level=0;coins=0;start()};
+try{const old=JSON.parse(localStorage.getItem("casa13-save"));if(old&&Number.isInteger(old.level)&&old.level<8){level=old.level;coins=old.coins||0;$("start").textContent=`CONTINUAR — ALA ${level+1}`}}catch(e){}
+if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 </script>
-</body>
-</html>
+</body></html>
